@@ -12,10 +12,18 @@ class Folder:
         with open(self.files[n], "rb") as f: return f.read()
     def write(self, n, data): replace_file(self.files[n], data)
 
+def index_path(path):
+    """The index beside an archive: name.jfshdr, or name.jfh."""
+    for p in (path + "hdr", path[:-1] + "h"):
+        if os.path.exists(p): return p
+    name = os.path.basename(path)
+    raise FileNotFoundError(f"No index file for {name}. Expected {name}hdr or {name[:-1]}h in the same folder.")
+
 class Archive:
     def __init__(self, path, names):
         self.path, self.new = path, {}
-        with open(path + "hdr", "rb") as f: h = f.read()
+        self.index = index_path(path)
+        with open(self.index, "rb") as f: h = f.read()
         self.entries, self.files = [], {}
         for i in range(struct.unpack_from("<I", h)[0]):
             e = list(struct.unpack_from("<6I", h, 4 + i * 24)); self.entries.append(e)
@@ -37,11 +45,12 @@ class Archive:
                 e = list(old)
                 if names.get(i) in self.new:
                     d = self.new[names[i]]; e[3] = len(d)
-                    blob = zlib.compress(d, min(e[4], 9)) if e[5] == 1 else d; e[2] = len(blob)
+                    blob = zlib.compress(d) if e[5] == 1 else d; e[2] = len(blob)
                 else: blob = self.raw(f, old)
+                out += bytes(-len(out) % 4)    # entries start on 4-byte boundaries
                 e[1] = len(out); out += blob; rows.append(e)
         hdr = struct.pack("<I", len(rows)) + b"".join(struct.pack("<6I", *e) for e in rows)
-        replace_file(self.path, bytes(out)); replace_file(self.path + "hdr", hdr)
+        replace_file(self.path, bytes(out)); replace_file(self.index, hdr)
         self.entries, self.new = rows, {}
 
 def replace_file(path, data):

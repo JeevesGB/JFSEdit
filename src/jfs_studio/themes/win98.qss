@@ -1,0 +1,57 @@
+/* Windows 98. Scroll bars, check boxes and tree lines come from Qt's classic "Windows" style. */
+
+QMainWindow, QDialog { background: #c0c0c0; }
+
+QMenuBar { background: #c0c0c0; border-bottom: 1px solid #808080; }
+QMenuBar::item { padding: 3px 8px; background: transparent; }
+QMenuBar::item:selected { background: #000080; color: #ffffff; }
+QMenu { background: #c0c0c0; border: 2px solid;
+        border-color: #ffffff #404040 #404040 #ffffff; }
+QMenu::item { padding: 3px 24px; }
+QMenu::item:selected { background: #000080; color: #ffffff; }
+QMenu::item:disabled { color: #808080; }
+
+QToolBar { background: #c0c0c0; spacing: 1px; padding: 2px; border: 1px solid;
+           border-color: #ffffff #808080 #808080 #ffffff; }
+QToolBar QToolButton { padding: 3px 7px; border: 1px solid transparent; }
+QToolBar QToolButton:hover:enabled { border-color: #ffffff #808080 #808080 #ffffff; }
+QToolBar QToolButton:pressed:enabled { border-color: #808080 #ffffff #ffffff #808080; }
+QToolBar QToolButton:disabled { color: #808080; }
+
+/* raised buttons */
+QPushButton, QToolButton#close {
+    background: #c0c0c0; border: 2px solid; border-color: #ffffff #404040 #404040 #ffffff;
+    padding: 2px 10px; min-height: 15px; }
+QToolButton#close { padding: 0 4px; }
+QPushButton:pressed, QToolButton#close:pressed { border-color: #404040 #ffffff #ffffff #404040; }
+QPushButton:default { border-color: #ffffff #000000 #000000 #ffffff; }
+QPushButton:disabled { color: #808080; }
+
+/* sunken fields */
+QLineEdit, QSpinBox, QPlainTextEdit, QTreeWidget, QListWidget {
+    background: #ffffff; border: 2px solid; border-color: #808080 #ffffff #ffffff #808080;
+    selection-background-color: #000080; selection-color: #ffffff; }
+QLineEdit:disabled { background: #c0c0c0; color: #808080; }
+
+QHeaderView::section {
+    background: #c0c0c0; padding: 2px 4px; border: 2px solid;
+    border-color: #ffffff #404040 #404040 #ffffff; }
+
+QTabWidget::pane { border: 2px solid; border-color: #ffffff #404040 #404040 #ffffff; }
+QTabBar::tab {
+    background: #c0c0c0; padding: 3px 8px; margin-top: 2px; border: 2px solid;
+    border-color: #ffffff #404040 #c0c0c0 #ffffff;
+    border-top-left-radius: 3px; border-top-right-radius: 3px; }
+QTabBar::tab:selected { margin-top: 0; padding-bottom: 4px; }
+QTabBar::close-button { image: url(@DIR@/close98.png); subcontrol-position: right; }
+
+QStatusBar { background: #c0c0c0; }
+QStatusBar::item { border: 1px solid; border-color: #808080 #ffffff #ffffff #808080; }
+
+QSplitter::handle { background: #c0c0c0; }
+QToolTip { background: #ffffe1; color: #000000; border: 1px solid #000000; }
+QProgressBar { background: #c0c0c0; text-align: center; border: 1px solid;
+               border-color: #808080 #ffffff #ffffff #808080; }
+QProgressBar::chunk { background: #000080; width: 8px; margin: 1px; }
+
+Gutter { qproperty-paper: #c0c0c0; qproperty-ink: #000000; }

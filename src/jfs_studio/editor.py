@@ -1,5 +1,5 @@
 """The text editor tab: highlighting and line numbers."""
-from PyQt6.QtCore import Qt, QRegularExpression as RX
+from PyQt6.QtCore import Qt, QRegularExpression as RX, pyqtProperty, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QFontDatabase, QPainter, QSyntaxHighlighter, QTextCharFormat, QTextFormat
 from PyQt6.QtWidgets import QPlainTextEdit, QTextEdit, QWidget
 
@@ -22,9 +22,19 @@ class Highlighter(QSyntaxHighlighter):
                 m = it.next(); self.setFormat(m.capturedStart(), m.capturedLength(), fmt)
 
 class Gutter(QWidget):
-    def __init__(self, ed): super().__init__(ed); self.ed = ed
+    def __init__(self, ed):
+        super().__init__(ed); self.ed = ed; self._paper, self._ink = QColor("#eef0f3"), QColor("#6b7280")
+    # a theme's .qss can set these with qproperty-paper and qproperty-ink
+    @pyqtProperty(QColor)
+    def paper(self): return self._paper
+    @paper.setter
+    def paper(self, c): self._paper = c; self.update()
+    @pyqtProperty(QColor)
+    def ink(self): return self._ink
+    @ink.setter
+    def ink(self, c): self._ink = c; self.update()
     def paintEvent(self, ev):
-        p = QPainter(self); p.fillRect(ev.rect(), QColor("#eef0f3")); p.setPen(QColor("#6b7280"))
+        p = QPainter(self); p.fillRect(ev.rect(), self._paper); p.setPen(self._ink)
         ed = self.ed; b = ed.firstVisibleBlock()
         while b.isValid():
             y = ed.blockBoundingGeometry(b).translated(ed.contentOffset()).top()
@@ -33,14 +43,15 @@ class Gutter(QWidget):
             b = b.next()
 
 class Editor(QPlainTextEdit):
-    def __init__(self, name, data):
+    zoom = pyqtSignal(int)    # Ctrl+wheel: +1 or -1
+
+    def __init__(self, name, data, size=11, wrap=False):
         super().__init__()
         self.name = name; self.kind, text = detect(data); self.crlf = "\r\n" in text and self.kind != "script"
-        f = QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont); f.setPointSize(11); self.setFont(f)
-        self.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap); self.setTabStopDistance(4 * self.fontMetrics().horizontalAdvance(" "))
         self.setPlainText(text.replace("\r\n", "\n")); self.setReadOnly(self.kind == "binary")
         if self.kind != "binary": self.hl = Highlighter(self.document())
-        self.gutter = Gutter(self); self.setViewportMargins(60, 0, 0, 0)
+        self.gutter = Gutter(self); self.set_size(size); self.set_wrap(wrap)
+        self.blockCountChanged.connect(lambda _: self.fit_gutter())
         self.updateRequest.connect(lambda *_: self.gutter.update())
         self.cursorPositionChanged.connect(self.mark); self.mark()
     def mark(self):
@@ -48,4 +59,31 @@ class Editor(QPlainTextEdit):
         s.format.setProperty(QTextFormat.Property.FullWidthSelection, True); s.cursor = self.textCursor(); s.cursor.clearSelection()
         self.setExtraSelections([s])
     def resizeEvent(self, ev):
-        super().resizeEvent(ev); r = self.contentsRect(); self.gutter.setGeometry(r.left(), r.top(), 60, r.height())
+        super().resizeEvent(ev); r = self.contentsRect(); self.gutter.setGeometry(r.left(), r.top(), self.gutter_width(), r.height())
+    def set_size(self, size):
+        f = QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont); f.setPointSize(size)
+        self.setFont(f); self.gutter.setFont(f); self.setTabStopDistance(4 * self.fontMetrics().horizontalAdvance(" "))
+        self.fit_gutter()
+    def set_wrap(self, on):
+        mode = QPlainTextEdit.LineWrapMode
+        self.setLineWrapMode(mode.WidgetWidth if on else mode.NoWrap); self.gutter.update()
+    def gutter_width(self):
+        return max(60, self.fontMetrics().horizontalAdvance("9" * len(str(self.blockCount()))) + 16)
+    def fit_gutter(self):
+        w, r = self.gutter_width(), self.contentsRect()
+        self.setViewportMargins(w, 0, 0, 0); self.gutter.setGeometry(r.left(), r.top(), w, r.height())
+    def wheelEvent(self, ev):
+        if ev.modifiers() & Qt.KeyboardModifier.ControlModifier:
+            if ev.angleDelta().y(): self.zoom.emit(1 if ev.angleDelta().y() > 0 else -1)
+            ev.accept()
+        else: super().wheelEvent(ev)
+    # Dropped files are left for the window to open, not pasted into the text as a path.
+    def dragEnterEvent(self, ev):
+        if ev.mimeData().hasUrls(): ev.ignore()
+        else: super().dragEnterEvent(ev)
+    def dragMoveEvent(self, ev):
+        if ev.mimeData().hasUrls(): ev.ignore()
+        else: super().dragMoveEvent(ev)
+    def dropEvent(self, ev):
+        if ev.mimeData().hasUrls(): ev.ignore()
+        else: super().dropEvent(ev)

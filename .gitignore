@@ -1,5 +1,10 @@
-build/ 
-.vs/ 
-.buildenv/ 
+# Build & packaging outputs
+build/
 dist/
-JFS Studio.spec 
+.buildenv/
+JFS\ Edit.spec
+build_log.txt
+Builds/
+
+# IDE / editor metadata
+.vs/
